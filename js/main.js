@@ -165,13 +165,16 @@ function initNavigation() {
                 return crypto.randomUUID();
             }
             if (typeof crypto.getRandomValues === 'function') {
-                const array = new Uint32Array(1);
+                const array = new Uint32Array(2);
                 crypto.getRandomValues(array);
-                return array[0].toString(16);
+                return Array.from(array).map(b => b.toString(16).padStart(8, '0')).join('');
             }
         }
-        // Fallback for very old environments
-        return Math.random().toString(16).slice(2);
+
+        // Fallback for very old environments: timestamp + counter
+        if (!getSecureId.counter) getSecureId.counter = 0;
+        getSecureId.counter++;
+        return `${Date.now().toString(16)}-${getSecureId.counter}`;
     }
 
     // Mobile dropdown toggle
@@ -307,6 +310,8 @@ function initPreviewMap() {
     ];
 
     // Add markers for each region
+    const markers = L.featureGroup();
+
     regions.forEach(region => {
         const marker = L.circleMarker(region.center, {
             radius: 12,
@@ -315,15 +320,18 @@ function initPreviewMap() {
             weight: 2,
             opacity: 1,
             fillOpacity: 0.8
-        }).addTo(map);
+        });
 
         marker.bindPopup(`<strong>${region.name}</strong>`);
-        
-        marker.on('mouseover', function() {
-            this.openPopup();
-            this.setStyle({ radius: 16, fillOpacity: 1 });
-        });
-        
+        markers.addLayer(marker);
+    });
+
+    markers.addTo(map);
+
+    markers.on('mouseover', function(e) {
+        const marker = e.layer;
+        marker.openPopup();
+        marker.setStyle({ radius: 16, fillOpacity: 1 });
     });
 }
 
